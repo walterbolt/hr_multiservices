@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1B2A4A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="robots" content="noindex, nofollow"
+  <title>Presenze / Attendance / الحضور</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --navy: #1B2A4A;
+      --slate: #334E68;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --text: #102A43;
+      --muted: #627D98;
+      --border: #D9E2EC;
+      --green: #166534;
+      --green-bg: #DCFCE7;
+      --red: #991B1B;
+      --red-bg: #FEE2E2;
+      --accent: #2563EB;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(27, 42, 74, 0.1);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      background: var(--navy);
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .header h1 { margin: 0 0 6px; font-size: 1.25rem; }
+    .header .sub { font-size: 0.9rem; opacity: 0.9; line-height: 1.4; }
+    .ar { direction: rtl; unicode-bidi: embed; display: block; font-size: 1.05em; }
+
+    .body { padding: 22px 20px; }
+
+    .label-group { margin-bottom: 10px; font-weight: 600; font-size: 0.95rem; line-height: 1.45; }
+    .label-group span { display: block; }
+    .label-group .en { color: var(--slate); font-weight: 500; font-size: 0.88rem; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 18px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+
+    .info-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 10px;
+      margin: 12px 0 20px;
+    }
+
+    .radio-option {
+      flex: 1;
+      position: relative;
+    }
+
+    .radio-option input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .radio-option label {
+      display: block;
+      text-align: center;
+      padding: 12px 6px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fff;
+    }
+
+    .radio-option input:checked + label {
+      border-color: var(--navy);
+      background: #EEF2FF;
+      color: var(--navy);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--navy);
+      transition: opacity 0.2s;
+      line-height: 1.4;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-end { background: #B91C1C; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      padding: 10px;
+    }
+
+    .status {
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+    .status.ok { background: var(--green-bg); color: var(--green); }
+    .status.err { background: var(--red-bg); color: var(--red); }
+
+    .hidden { display: none; }
+    .clock { text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <h1>Rilevazione Presenze</h1>
+    <div class="sub">
+      Attendance Registration
+      <span class="ar">تسجيل الحضور والانصراف</span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div id="liveClock" class="clock">--:--</div>
+
+    <!-- SCHERMATA 1: PRIMO AVVIO (Nome/Cognome -> avvio immediato) -->
+    <div id="viewRegister" class="hidden">
+      <div class="label-group">
+        <span>Nome e Cognome</span>
+        <span class="en">First and Last Name</span>
+        <span class="ar">الاسم واللقب</span>
+      </div>
+      <input type="text" id="workerName" placeholder="Es. Mario Rossi" autocomplete="name" />
+      <button class="btn" id="btnSaveAndStart">
+        Salva e Inizia Lavoro
+        <br><small>Save & Start Work</small>
+        <span class="ar">حفظ وبدء العمل</span>
+      </button>
+    </div>
+
+    <!-- SCHERMATA 2: FINE LAVORO (Cookie inizio presente -> pausa + invio) -->
+    <div id="viewEnd" class="hidden">
+      <div class="info-box">
+        <strong><span id="displayWorkerEnd"></span></strong><br>
+        Data / Date: <strong id="displayDateEnd"></strong><br>
+        Inizio / Start / البداية: <strong id="displayStartTimeEnd"></strong>
+      </div>
+
+      <div class="label-group">
+        <span>Pausa H:</span>
+        <span class="en">Break (Hours):</span>
+        <span class="ar">فترة الاستراحة:</span>
+      </div>
+      <div class="radio-group">
+        <div class="radio-option">
+          <input type="radio" id="pause0" name="pause" value="0" />
+          <label for="pause0">0'<br><small>0 h</small></label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" id="pause30" name="pause" value="0,5" checked />
+          <label for="pause30">30'<br><small>0,5 h</small></label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" id="pause60" name="pause" value="1,0" />
+          <label for="pause60">60'<br><small>1,0 h</small></label>
+        </div>
+      </div>
+
+      <button class="btn btn-end" id="btnEndWork">
+        FINE LAVORO
+        <br><small>End Work</small>
+        <span class="ar">إنهاء العمل</span>
+      </button>
+    </div>
+
+    <!-- SCHERMATA 3: CONFERMA FINALE -->
+    <div id="viewDone" class="hidden">
+      <div id="doneMessage" class="status ok"></div>
+      <button class="btn btn-secondary" id="btnCloseHint" style="margin-top: 16px;">
+        Puoi chiudere questa pagina
+        <br><small>You can close this page</small>
+        <span class="ar">يمكنك إغلاق هذه الصفحة</span>
+      </button>
+    </div>
+
+    <!-- MESSAGGIO DI ERRORE -->
+    <div id="errorBox" class="status err hidden"></div>
+  </div>
+</div>
+
+<script>
+  // ================= CONFIGURAZIONE =================
+  const WEB3FORMS_ACCESS_KEY = "99f9013f-300f-464e-a477-b38eba63866c";
+  const COOKIE_NAME = "ib_worker_name";
+  const COOKIE_SHIFT = "ib_active_shift";
+  // ==================================================
+
+  function setCookie(name, value, days) {
+    const d = new Date();
+    d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${d.toUTCString()}; path=/; SameSite=Lax${secure}`;
+  }
+
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+    return match ? decodeURIComponent(match[2]) : null;
+  }
+
+  function deleteCookie(name) {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax${secure}`;
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function getNowInfo() {
+    const now = new Date();
+    return {
+      dateStr: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`,
+      timeStr: `${pad(now.getHours())}:${pad(now.getMinutes())}`
+    };
+  }
+
+  function updateClock() {
+    const { dateStr, timeStr } = getNowInfo();
+    document.getElementById("liveClock").textContent = `${dateStr} — ${timeStr}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function showView(id) {
+    ["viewRegister", "viewEnd", "viewDone"].forEach(v => {
+      document.getElementById(v).classList.toggle("hidden", v !== id);
+    });
+    document.getElementById("errorBox").classList.add("hidden");
+  }
+
+  function showError(msg) {
+    const box = document.getElementById("errorBox");
+    box.innerHTML = msg;
+    box.classList.remove("hidden");
+  }
+
+  async function sendEmail(subject, messageBody) {
+    const response = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_ACCESS_KEY,
+        subject: subject,
+        from_name: "IB Presenze App",
+        message: messageBody
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Errore invio email");
+    }
+    return data;
+  }
+
+  async function startShift(workerName, buttonEl) {
+    buttonEl.disabled = true;
+    const { dateStr, timeStr } = getNowInfo();
+    const subject = `Inizio lavoro - ${workerName}`;
+    const body = `Data: ${dateStr}\nOra inizio: ${timeStr}`;
+
+    try {
+      await sendEmail(subject, body);
+      setCookie(COOKIE_SHIFT, JSON.stringify({ date: dateStr, start: timeStr }), 2);
+
+      alert(`Grazie ${workerName}!\nInizio lavoro registrato alle ${timeStr}.\nThank you! Shift start recorded.\nشكراً لك! تم تسجيل بدء العمل الساعة ${timeStr}.`);
+
+      document.getElementById("doneMessage").innerHTML = `
+        Grazie <strong>${workerName}</strong>!<br>Inizio lavoro registrato alle <strong>${timeStr}</strong>.<br>
+        <small>Thank you! Shift start recorded.</small>
+        <span class="ar">شكراً لك! تم تسجيل بدء العمل الساعة ${timeStr}.</span>
+      `;
+      showView("viewDone");
+    } catch (err) {
+      buttonEl.disabled = false;
+      showError(`Errore di rete, riprova tra poco.<br><small>Network error, please retry.</small><span class="ar">خطأ في الاتصال، يرجى المحاولة مرة أخرى.</span>`);
+    }
+  }
+
+  async function endShift(workerName, shiftData, buttonEl) {
+    buttonEl.disabled = true;
+    const { timeStr } = getNowInfo();
+    const pauseEl = document.querySelector('input[name="pause"]:checked');
+    const pauseVal = pauseEl ? pauseEl.value : "0,5";
+
+    const subject = `${workerName} - fine lavoro`;
+    const body = `Data: ${shiftData.date}\nOra inizio: ${shiftData.start}\nPausa H: ${pauseVal}\nOra fine: ${timeStr}`;
+
+    try {
+      await sendEmail(subject, body);
+
+      alert(`Grazie ${workerName}!\nFine lavoro registrata alle ${timeStr} (Pausa: ${pauseVal} h).\nThank you! Shift end recorded.\nشكراً لك! تم تسجيل إنهاء العمل الساعة ${timeStr}.`);
+
+      deleteCookie(COOKIE_SHIFT);
+
+      document.getElementById("doneMessage").innerHTML = `
+        Grazie <strong>${workerName}</strong>!<br>Fine lavoro registrata alle <strong>${timeStr}</strong> (Pausa: ${pauseVal} h).<br>
+        <small>Thank you! Shift end recorded.</small>
+        <span class="ar">شكراً لك! تم تسجيل إنهاء العمل الساعة ${timeStr}.</span>
+      `;
+      showView("viewDone");
+    } catch (err) {
+      buttonEl.disabled = false;
+      showError(`Errore di rete, riprova tra poco.<br><small>Network error, please retry.</small><span class="ar">خطأ في الاتصال، يرجى المحاولة مرة أخرى.</span>`);
+    }
+  }
+
+  async function init() {
+    const workerName = getCookie(COOKIE_NAME);
+    const activeShiftRaw = getCookie(COOKIE_SHIFT);
+
+    if (!workerName) {
+      showView("viewRegister");
+      return;
+    }
+
+    if (activeShiftRaw) {
+      let shiftData;
+      try {
+        shiftData = JSON.parse(activeShiftRaw);
+      } catch (_) {
+        shiftData = null;
+      }
+
+      if (shiftData && shiftData.date && shiftData.start) {
+        document.getElementById("displayWorkerEnd").textContent = workerName;
+        document.getElementById("displayDateEnd").textContent = shiftData.date;
+        document.getElementById("displayStartTimeEnd").textContent = shiftData.start;
+        showView("viewEnd");
+        return;
+      }
+    }
+
+    // Nominativo presente ma nessun cookie di inizio: avvio automatico turno
+    showView("viewDone");
+    document.getElementById("doneMessage").className = "status";
+    document.getElementById("doneMessage").textContent = "Registrazione inizio lavoro in corso...";
+    const { dateStr, timeStr } = getNowInfo();
+    try {
+      await sendEmail(`Inizio lavoro - ${workerName}`, `Data: ${dateStr}\nOra inizio: ${timeStr}`);
+      setCookie(COOKIE_SHIFT, JSON.stringify({ date: dateStr, start: timeStr }), 2);
+
+      alert(`Grazie ${workerName}!\nInizio lavoro registrato alle ${timeStr}.\nThank you! Shift start recorded.\nشكراً لك! تم تسجيل بدء العمل الساعة ${timeStr}.`);
+
+      document.getElementById("doneMessage").className = "status ok";
+      document.getElementById("doneMessage").innerHTML = `
+        Grazie <strong>${workerName}</strong>!<br>Inizio lavoro registrato alle <strong>${timeStr}</strong>.<br>
+        <small>Thank you! Shift start recorded.</small>
+        <span class="ar">شكراً لك! تم تسجيل بدء العمل الساعة ${timeStr}.</span>
+      `;
+    } catch (_) {
+      showError(`Errore di rete, ricarica la pagina per riprovare.<br><small>Network error, reload to retry.</small><span class="ar">خطأ في الاتصال، أعد تحميل الصفحة.</span>`);
+    }
+  }
+
+  document.getElementById("btnSaveAndStart").addEventListener("click", (e) => {
+    const name = document.getElementById("workerName").value.trim();
+    if (!name) {
+      showError("Inserisci nome e cognome / Enter your name <span class='ar'>يرجى إدخال الاسم واللقب</span>");
+      return;
+    }
+    setCookie(COOKIE_NAME, name, 365);
+    startShift(name, e.currentTarget);
+  });
+
+  document.getElementById("btnEndWork").addEventListener("click", (e) => {
+    const name = getCookie(COOKIE_NAME);
+    const shiftData = JSON.parse(getCookie(COOKIE_SHIFT));
+    endShift(name, shiftData, e.currentTarget);
+  });
+
+  document.getElementById("btnCloseHint").addEventListener("click", () => {
+    try { window.close(); } catch (_) {}
+  });
+
+  init();
+</script>
+
+</body>
+</html>
