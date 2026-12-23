@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1B2A4A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="robots" content="noindex, nofollow"
+  <meta name="robots" content="noindex, nofollow" />
   <title>Presenze / Attendance / الحضور</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon.png" />
@@ -51,15 +51,32 @@
     }
 
     .header {
+      position: relative;
       background: var(--navy);
       color: #fff;
-      padding: 20px;
+      padding: 20px 48px 20px 20px;
       text-align: center;
     }
 
     .header h1 { margin: 0 0 6px; font-size: 1.25rem; }
     .header .sub { font-size: 0.9rem; opacity: 0.9; line-height: 1.4; }
     .ar { direction: rtl; unicode-bidi: embed; display: block; font-size: 1.05em; }
+
+    .help-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
 
     .body { padding: 22px 20px; }
 
@@ -163,12 +180,50 @@
 
     .hidden { display: none; }
     .clock { text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+
+    .help-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(16, 42, 67, 0.6);
+      z-index: 9999;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .help-overlay.open { display: block; }
+    .help-box {
+      background: #fff;
+      color: var(--text);
+      max-width: 420px;
+      margin: 36px auto;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .help-box h2 { margin: 0 0 12px; font-size: 1.08rem; color: var(--navy); }
+    .help-lang { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .help-lang:last-of-type { border-bottom: none; }
+    .help-lang-ar { direction: rtl; text-align: right; }
+    .help-close {
+      margin-top: 14px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
 <div class="card">
   <div class="header">
+    <button type="button" class="help-btn" id="openHelp" aria-label="Guida / Help / المساعدة">?</button>
     <h1>Rilevazione Presenze</h1>
     <div class="sub">
       Attendance Registration
@@ -241,6 +296,33 @@
 
     <!-- MESSAGGIO DI ERRORE -->
     <div id="errorBox" class="status err hidden"></div>
+  </div>
+</div>
+
+<!-- POPOVER / MODALE GUIDA TRILINGUE -->
+<div id="helpOverlay" class="help-overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="help-box">
+    <h2 id="helpTitle">Salva su Home / Add to Home</h2>
+
+    <div class="help-lang">
+      <strong>Italiano</strong><br>
+      • <strong>iPhone (Safari):</strong> tocca <em>Condividi</em> (quadrato con freccia in su), poi <em>Aggiungi alla schermata Home</em>.<br>
+      • <strong>Android (Chrome):</strong> tocca i tre puntini (<strong>⋮</strong>) in alto a destra, poi <em>Aggiungi a schermata Home</em>.
+    </div>
+
+    <div class="help-lang">
+      <strong>English</strong><br>
+      • <strong>iPhone (Safari):</strong> tap <em>Share</em> (square with arrow), then <em>Add to Home Screen</em>.<br>
+      • <strong>Android (Chrome):</strong> tap the three dots (<strong>⋮</strong>) at top right, then <em>Add to Home screen</em>.
+    </div>
+
+    <div class="help-lang help-lang-ar" dir="rtl">
+      <strong>العربية</strong><br>
+      • <strong>آيفون (Safari):</strong> اضغط على <em>المشاركة</em> ثم <em>إضافة إلى الشاشة الرئيسية</em>.<br>
+      • <strong>أندرويد (Chrome):</strong> اضغط على النقاط الثلاث (<strong>⋮</strong>) ثم <em>الإضافة إلى الشاشة الرئيسية</em>.
+    </div>
+
+    <button type="button" class="help-close" id="closeHelp">Chiudi / Close / إغلاق</button>
   </div>
 </div>
 
@@ -320,7 +402,7 @@
     buttonEl.disabled = true;
     const { dateStr, timeStr } = getNowInfo();
     const subject = `Inizio lavoro - ${workerName}`;
-    const body = `Data: ${dateStr}\nOra inizio: ${timeStr}`;
+    const body = `Dipendente: ${workerName}\nData: ${dateStr}\nOra inizio: ${timeStr}`;
 
     try {
       await sendEmail(subject, body);
@@ -346,8 +428,8 @@
     const pauseEl = document.querySelector('input[name="pause"]:checked');
     const pauseVal = pauseEl ? pauseEl.value : "0,5";
 
-    const subject = `${workerName} - fine lavoro`;
-    const body = `Data: ${shiftData.date}\nOra inizio: ${shiftData.start}\nPausa H: ${pauseVal}\nOra fine: ${timeStr}`;
+    const subject = `Fine lavoro - ${workerName}`;
+    const body = `Dipendente: ${workerName}\nData: ${shiftData.date}\nOra inizio: ${shiftData.start}\nPausa H: ${pauseVal}\nOra fine: ${timeStr}`;
 
     try {
       await sendEmail(subject, body);
@@ -400,7 +482,10 @@
     document.getElementById("doneMessage").textContent = "Registrazione inizio lavoro in corso...";
     const { dateStr, timeStr } = getNowInfo();
     try {
-      await sendEmail(`Inizio lavoro - ${workerName}`, `Data: ${dateStr}\nOra inizio: ${timeStr}`);
+      await sendEmail(
+        `Inizio lavoro - ${workerName}`,
+        `Dipendente: ${workerName}\nData: ${dateStr}\nOra inizio: ${timeStr}`
+      );
       setCookie(COOKIE_SHIFT, JSON.stringify({ date: dateStr, start: timeStr }), 2);
 
       alert(`Grazie ${workerName}!\nInizio lavoro registrato alle ${timeStr}.\nThank you! Shift start recorded.\nشكراً لك! تم تسجيل بدء العمل الساعة ${timeStr}.`);
@@ -435,6 +520,19 @@
   document.getElementById("btnCloseHint").addEventListener("click", () => {
     try { window.close(); } catch (_) {}
   });
+
+  // Popover / Modale guida trilingue
+  const helpOverlay = document.getElementById("helpOverlay");
+  const openHelpBtn = document.getElementById("openHelp");
+  const closeHelpBtn = document.getElementById("closeHelp");
+
+  if (openHelpBtn && helpOverlay && closeHelpBtn) {
+    openHelpBtn.addEventListener("click", () => helpOverlay.classList.add("open"));
+    closeHelpBtn.addEventListener("click", () => helpOverlay.classList.remove("open"));
+    helpOverlay.addEventListener("click", (e) => {
+      if (e.target === helpOverlay) helpOverlay.classList.remove("open");
+    });
+  }
 
   init();
 </script>
